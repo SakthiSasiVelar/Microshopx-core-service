@@ -13,6 +13,10 @@ java {
 	targetCompatibility = '17'
 }
 
+ext {
+	set('springCloudVersion', "2023.0.0")
+}
+
 configurations {
 	compileOnly {
 		extendsFrom annotationProcessor
@@ -23,12 +27,24 @@ repositories {
 	mavenCentral()
 }
 
+dependencyManagement {
+	imports {
+		mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+	}
+}
+
 dependencies {
 	// Spring Boot Starters
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	
+	// Eureka Client
+	implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
+	
+	// OpenFeign Client
+	implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
 	
 	// Flyway Migration
 	implementation 'org.flywaydb:flyway-core'
@@ -41,6 +57,13 @@ dependencies {
 	
 	// Stripe Payment
 	implementation 'com.stripe:stripe-java:24.0.0'
+
+	// Resilience4j
+	implementation 'io.github.resilience4j:resilience4j-spring-boot3'
+	implementation 'org.springframework.boot:spring-boot-starter-aop'
+
+	// Kafka
+	implementation 'org.springframework.kafka:spring-kafka'
 	
 	// Lombok
 	compileOnly 'org.projectlombok:lombok'

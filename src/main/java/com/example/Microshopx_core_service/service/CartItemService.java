@@ -19,13 +19,21 @@ public class CartItemService {
 
     private final CartItemRepository cartItemRepository;
     private final UserRepository userRepository;
+    private final ProductServiceWrapper productServiceWrapper;
 
     @Transactional
     public CartItemResponse addCartItem(AddCartItemRequest request) {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        // Toy toy = toyRepository.findById(request.getToyId())
-                // .orElseThrow(() -> new ToyNotFoundException(request.getToyId()));
+
+        // Fetch toy details from product service using Feign client
+        ToyResponse toyResponse = productServiceWrapper.getToyById(request.getToyId());
+        ToyDto toyDto = toyResponse.getData();
+
+        // Validate stock quantity
+        if (toyDto.getQuantity() < request.getQuantity()) {
+            throw new RuntimeException("Requested quantity exceeds available stock. Available: " + toyDto.getQuantity());
+        }
 
         CartItem cartItem = CartItem.builder()
                 .user(user)
@@ -42,19 +50,15 @@ public class CartItemService {
         CartItem cartItem = cartItemRepository.findById(request.getCartItemId())
                 .orElseThrow(() -> new CartItemNotFoundException(request.getCartItemId()));
 
-        // Toy toy = toyRepository.findById(request.getToyId())
-        //         .orElseThrow(() -> new ToyNotFoundException(request.getToyId()));
+        // Fetch toy details from product service using Feign client
+        ToyResponse toyResponse = productServiceWrapper.getToyById(request.getToyId());
+        ToyDto toyDto = toyResponse.getData();
 
         boolean isQuantityExceed = false;
 
-        if (request.getQuantity() > cartItem.getQuantity()) {
-            // if (toy.getQuantity() < request.getQuantity()) {
-            //     throw new QuantityMoreThanStockException();
-            // }
-        } else if (request.getQuantity() < cartItem.getQuantity()) {
-            // if (toy.getQuantity() < request.getQuantity()) {
-            //     isQuantityExceed = true;
-            // }
+        // Check if requested quantity exceeds available stock
+        if (toyDto.getQuantity() < request.getQuantity()) {
+            isQuantityExceed = true;
         }
 
         cartItem.setQuantity(request.getQuantity());
